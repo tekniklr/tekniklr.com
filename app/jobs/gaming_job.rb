@@ -329,7 +329,7 @@ class GamingJob < ApplicationJob
                               session_token: Rails.application.credentials.nintendo[:session_token],
                               grant_type: Rails.application.credentials.nintendo[:grant_type]
                             },
-                            user_agent: 'Znma/2.4.0 (com.nintendo.znma; build:660; iOS 26.4.0) NASDK/2.4.0',
+                            user_agent: 'Znma/2.7.0 (com.nintendo.znma; build:740; iOS 27.2.1) NASDK/2.7.0',
                             headers: {
                               'Accept': 'application/json',
                               'Accept-Encoding': 'gzip, deflate, br',
@@ -343,11 +343,11 @@ class GamingJob < ApplicationJob
                             deviceId: Rails.application.credentials.nintendo[:device_id]
                           },
                           auth_token: access_token.id_token,
-                          user_agent: 'znma_ios/2.4.0 (com.nintendo.znma; build:660; iOS Version 26.4 (Build 23E246)',
+                          user_agent: 'znma_ios/2.7.0 (com.nintendo.znma; build:740; iOS Version 27.2.1 (Build 24B156)',
                           headers: {
-                            'X-Moon-App-Internal-Version': '660',
+                            'X-Moon-App-Internal-Version': '740',
                             'X-Moon-Os': 'IOS',
-                            'X-Moon-Os-Version': '26.4',
+                            'X-Moon-Os-Version': '27.2',
                             'Accept': '*/*',
                             'Accept-Encoding': 'gzip, deflate, br',
                             'Accept-Language': 'en-US,en;q=0.9'
