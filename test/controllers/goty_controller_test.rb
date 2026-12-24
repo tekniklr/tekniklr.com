@@ -3,11 +3,13 @@ require 'test_helper'
 class GotyControllerTest < ActionController::TestCase
   setup do
     @goty = FactoryBot.create(:goty, year: 2024, published: true)
-    @gg1 = FactoryBot.create(:goty_game, goty: @goty)
-    @gg2 = FactoryBot.create(:goty_game, goty: @goty)
+    @gg1 = FactoryBot.create(:goty_game, goty: @goty, sort: 1)
+    @gg2 = FactoryBot.create(:goty_game, goty: @goty, sort: 2)
+    @gg3 = FactoryBot.create(:goty_game, goty: @goty, sort: 3)
     @unpublished_goty = FactoryBot.create(:goty, year: 2025, published: false)
-    @ugg1 = FactoryBot.create(:goty_game, goty: @unpublished_goty)
-    @ugg2 = FactoryBot.create(:goty_game, goty: @unpublished_goty)
+    @ugg1 = FactoryBot.create(:goty_game, goty: @unpublished_goty, sort: 3)
+    @ugg2 = FactoryBot.create(:goty_game, goty: @unpublished_goty, sort: 2)
+    @ugg3 = FactoryBot.create(:goty_game, goty: @unpublished_goty, sort: 1)
     @empty_goty = FactoryBot.create(:goty, year: 2026, published: true)
     @user = FactoryBot.create(:user)
   end
@@ -36,7 +38,7 @@ class GotyControllerTest < ActionController::TestCase
     get :edit
     assert_redirected_to root_url
 
-    put :sort
+    put :sort, params: {year: '2025'}
     assert_redirected_to root_url
 
     put :update_explanation, params: {goty_id: @unpublished_goty.id, goty: { explanation: 'Some terrible reasoning.'}}
@@ -66,9 +68,22 @@ class GotyControllerTest < ActionController::TestCase
     assert_response :not_found
   end
 
-  should "re-order" do
-    put :sort, params: {game_ids: [@gg1.id, @gg2.id]}, session: {user_id: @user.id}
-    assert_response :success
+  context "when re-ordering" do
+
+    should "re-order" do
+      put :sort, params: {year: '2024', game_ids: [@gg1.id, @gg3.id, @gg2.id]}, session: {user_id: @user.id}
+      assert_response :success
+      assert_equal [@gg1.id, @gg3.id, @gg2.id], @goty.goty_games.sorted.collect(&:id)
+    end
+
+    should "not change order for other goty years when re-ordering" do
+      assert_equal [@gg1.id, @gg2.id, @gg3.id], @goty.goty_games.sorted.collect(&:id)
+      assert_equal [@ugg3.id, @ugg2.id, @ugg1.id], @unpublished_goty.goty_games.sorted.collect(&:id)
+      put :sort, params: {year: '2024', game_ids: [@gg1.id, @gg3.id, @gg2.id]}, session: {user_id: @user.id}
+      assert_equal [@gg1.id, @gg3.id, @gg2.id], @goty.goty_games.sorted.collect(&:id)
+      assert_equal [@ugg3.id, @ugg2.id, @ugg1.id], @unpublished_goty.goty_games.sorted.collect(&:id), 'should not have sorted unrelated year'
+    end
+
   end
 
   should "update goty explanation" do

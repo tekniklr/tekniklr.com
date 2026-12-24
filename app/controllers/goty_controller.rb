@@ -60,13 +60,15 @@ class GotyController < ApplicationController
   end
 
   def sort
+    goty = Goty.find_by_year(params[:year])
     id_order = params[:game_ids]
     sort = 0 # set this here so it can be used by both the sorted and hidden games
     logger.debug "************ resorting games as #{id_order.inspect}..."
     id_order.each do |id|
+      gg = goty.goty_games.find id
       sort += 1
       logger.debug "************ id #{id} to order #{sort}..."
-      GotyGame.update(id, sort: sort)
+      gg.update_attribute(:sort, sort)
     end
     # in case a RecentGame has been hidden and thus isn't passed with id_order,
     # change its sort, too, so it doesn't potentioally take up one of the top
@@ -75,7 +77,7 @@ class GotyController < ApplicationController
                 # have to be sorted amongst each other so they can all get the
                 # same big fake number
     logger.debug "************ moving hidden games to the bottom of the list..."
-    GotyGame.where('id not in (?)', id_order).each do |gg|
+    goty.goty_games.where('id not in (?)', id_order).each do |gg|
       gg.update_attribute(:sort, sort)
     end
     head :ok
