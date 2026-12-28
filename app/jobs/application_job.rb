@@ -9,17 +9,17 @@ class ApplicationJob < ActiveJob::Base
     cache_key = 'failed_' + job_name.downcase.gsub(/\s+/, '_').gsub(/[^_A-Za-z0-9]/, '')
     next_check = Rails.cache.read(cache_key)
     if next_check.blank? || (Time.now >= next_check)
-      Rails.logger.debug "No previous error on #{job_name} task, or past retry limit..."
+      Rails.logger.info "No previous error on #{job_name} task, or past retry limit..."
       begin
         method.call
       rescue => exception
-        Rails.logger.debug "Error running #{job_name} task!"
+        Rails.logger.warn "Error running #{job_name} task!"
         next_time = Time.now+defer_hours.hours
         Rails.cache.write(cache_key, next_time)
         ErrorMailer.background_error("running #{job_name} task", exception, defer_time: next_time).deliver_now
       end
     else
-      Rails.logger.debug "#{job_name} task deferred until at least #{next_check.to_fs(:precise)}"
+      Rails.logger.info "#{job_name} task deferred until at least #{next_check.to_fs(:precise)}"
     end
   end
 
@@ -51,7 +51,7 @@ class ApplicationJob < ActiveJob::Base
 
   # useful when a job references a remote image which should be served locally
   def store_local_copy(url, platform, title)
-    Rails.logger.debug "Storing locally cached file: #{title} for #{platform} from #{url}..."
+    Rails.logger.info "Storing locally cached file: #{title} for #{platform} from #{url}..."
 
     cache_path = 'remote_cache'
     cache_dir = File.join(Rails.public_path, cache_path)
@@ -101,7 +101,7 @@ class ApplicationJob < ActiveJob::Base
       file.file? or next
       (file.basename.to_s =~ /\A#{platform}_/) or next
       exclude_files.include?(file.basename.to_s) and next
-      Rails.logger.debug "Deleting cached file: #{file.basename}"
+      Rails.logger.info "Deleting cached file: #{file.basename}"
       File.delete(file)
     end
   end
@@ -110,7 +110,7 @@ class ApplicationJob < ActiveJob::Base
   # easily more general purpose
   MAX_TRIES = 5
   def make_request(url, body: {}, params: {}, headers: {}, type: 'POST', auth_token: false, auth_type: 'Bearer', user_agent: 'Mozilla/5.0 (Macintosh; Darwin 24.3.0 Darwin Kernel Version 24.3.0: Thu Jan  2 20:24:16 PST 2025; root:xnu-11215.81.4~3/RELEASE_ARM64_T6000; en-US) Gecko/20100401 Firefox/4.0', content_type: "application/json", url_encoded: false, tries: 1)
-    Rails.logger.debug "Attempt #{tries}/#{MAX_TRIES}: #{type} request to #{url}..."
+    Rails.logger.info "Attempt #{tries}/#{MAX_TRIES}: #{type} request to #{url}..."
 
     uri = URI.parse(url)
     http = Net::HTTP.new(uri.host, uri.port)
