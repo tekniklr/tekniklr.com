@@ -161,7 +161,7 @@ GEM
     delayed_job_active_record (4.1.11)
       activerecord (>= 3.0, < 9.0)
       delayed_job (>= 3.0, < 5)
-    domain_name (0.7.20261117)
+    domain_name (0.7.20261223)
     drb (2.3.2)
     erb (6.1.0)
     erubi (1.13.1)
@@ -304,9 +304,9 @@ GEM
       logger
       openssl (>= 3.2.0)
     nio4r (2.8.1)
-    nokogiri (1.19.8-arm64-darwin)
+    nokogiri (1.20.0-arm64-darwin)
       racc (~> 1.4)
-    nokogiri (1.19.8-x86_64-linux-gnu)
+    nokogiri (1.20.0-x86_64-linux-gnu)
       racc (~> 1.4)
     oauth (1.1.9)
       anonymous_loader (~> 0.1, >= 0.1.5)
@@ -409,7 +409,7 @@ GEM
       tsort (>= 0.2)
       zeitwerk (~> 2.6)
     rake (13.4.2)
-    rbs (4.4.0)
+    rbs (4.4.1)
       logger
       prism (>= 1.6.0)
       tsort
@@ -469,7 +469,7 @@ GEM
     websocket-extensions (0.3.0)
     xml-simple (1.1.9)
       rexml
-    zeitwerk (2.8.3)
+    zeitwerk (2.8.4)
 
 PLATFORMS
   arm64-darwin-25
