@@ -2,9 +2,9 @@
 = javascript_include_tag :main
 
 - unless @tumblr.blank?
-  %h1
+  %h1#tumblr
     = link_to 'tumblr', "https://tekniklr.tumblr.com"
-  #tumblr.external_links
+  #tumblr_posts.external_links
     - @tumblr.each do |post|
       - begin
         = render 'tumblr', post: post
@@ -12,7 +12,7 @@
         - logger.error exception
 
 - unless @skeets.blank?
-  %h1
+  %h1#skeets
     = link_to 'Skeets', "https://bsky.app/profile/tekniklr.bsky.social"
   .skeet_block{class: 'show_scroll'}
     %ul#bluesky.external_links
@@ -23,7 +23,7 @@
           - logger.error exception
 
 - unless @toots.blank?
-  %h1
+  %h1#toots
     = link_to 'Toots', "#{Rails.application.credentials.mastodon[MASTODON][:url]}/@tekniklr"
   .toot_block{class: 'show_scroll'}
     %ul#mastodon.external_links
@@ -37,7 +37,7 @@
   - fade_games = 0
   - games = @gaming.first(9)
   .games_block
-    %h1
+    %h1#games
       Games
     %ul#gaming
       - games.each do |game|
@@ -48,7 +48,7 @@
   - fade_books = 0
   - books = @hardcover.first(9)
   .books_block
-    %h1
+    %h1#books
       = link_to 'Books', 'https://hardcover.app/@tekniklr'
     %ul#hardcover
       - books.each do |book|
@@ -59,7 +59,7 @@
   - fade_movies = 0
   - movies = @letterboxd.first(9)
   .movies_block
-    %h1
+    %h1#movies
       = link_to 'movies', 'https://letterboxd.com/tekniklr/'
     %ul#letterboxd
       - movies.each do |movie|
@@ -70,7 +70,7 @@
   - fade_songs = 0
   - songs = @lastfm.first(13)
   .music_block
-    %h1
+    %h1#music
       = link_to 'Music', 'https://www.last.fm/user/tekniklr'
     %ul#lastfm
       - songs.each do |song|
