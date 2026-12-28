@@ -20,7 +20,7 @@ class CacheController < ApplicationController
 
     deleted = []
     clean_caches.each do |cache_item|
-      Rails.cache.delete(cache_item) and deleted<<cache_item
+      Rails.cache.delete(cache_item) and deleted << cache_item
     end
 
     descriptor = (deleted.size == 1) ? 'cached item' : 'cached items'
