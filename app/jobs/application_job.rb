@@ -40,13 +40,13 @@ class ApplicationJob < ActiveJob::Base
   end
 
   # useful when a job references a remote image which should be served locally
-  def store_local_copy(url, platform, filename)
-    Rails.logger.debug "Storing locally cached file: #{filename} for #{platform} from #{url}..."
+  def store_local_copy(url, platform, title)
+    Rails.logger.debug "Storing locally cached file: #{title} for #{platform} from #{url}..."
     unless File.exist?(File.join(Rails.public_path, 'remote_cache'))
       Dir.mkdir(File.join(Rails.public_path, 'remote_cache'))
     end
 
-    filename = platform+'_'+normalize_title(filename)
+    filename = platform+'_'+normalize_title(title)
     file_path = File.join(Rails.public_path, 'remote_cache', filename)
     web_path = Rails.application.routes.url_helpers.root_path+"remote_cache/"+filename
 
