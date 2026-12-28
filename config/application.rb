@@ -8,7 +8,6 @@ require "action_view/railtie"
 require "action_mailer/railtie"
 require "active_job/railtie"
 require "active_support/railtie"
-require "active_storage/engine"
 require "rails/test_unit/railtie"
 require "sprockets/railtie"
 

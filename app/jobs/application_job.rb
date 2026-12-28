@@ -67,6 +67,9 @@ class ApplicationJob < ActiveJob::Base
   # builds a strict, filesystem-safe cache filename component from untrusted
   # input
   def safe_cache_filename(title)
+    require 'active_storage'
+    spec = Gem::Specification.find_by_name("activestorage")
+    require File.join(spec.full_gem_path, "app/models/active_storage/filename.rb").to_s
     normalized = normalize_title(title)
     sanitized = ActiveStorage::Filename.new(normalized).sanitized
     return nil if sanitized.blank?
