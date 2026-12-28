@@ -2,6 +2,35 @@ class ApplicationJob < ActiveJob::Base
 
   protected
 
+  # allowlist platforms and hosts which serve images for those platforms
+  ALLOWED_PLATFORMS_HOSTS = {
+    'psn' => [
+      'image.api.playstation.com'
+    ],
+    'xbox' => [
+      'store-images.s-microsoft.com',
+      'images-eds.xboxlive.com'
+    ],
+    'steam' => [
+      'shared.cloudflare.steamstatic.com'
+    ],
+    'switch' => [
+      'atum-img-lp1.cdn.nintendo.net'
+    ],
+    'hardcover' => [
+      'assets.hardcover.app'
+    ],
+    'lastfm' => [
+      'lastfm-img.freetls.fastly.net'
+    ],
+    'letterboxd_thumb' => [
+      'a.ltrbxd.com'
+    ],
+    'letterboxd_big' => [
+      'a.ltrbxd.com'
+    ],
+  }.freeze
+
   # sometimes querying a service has a temporary error - in this case we
   # should defer the next retry until a later time than normal
   def defer_retry(job_name, defer_hours, &method)
@@ -45,11 +74,77 @@ class ApplicationJob < ActiveJob::Base
     sanitized[0, 120]
   end
 
-  def http_status_good(url)
+  # only allow safe, expected remote URLs
+  def safe_remote_url(url, platform = nil)
+    require 'uri'
+    require 'ipaddr'
+    require 'resolv'
+
+    # check that it's a legitimate url
+    begin
+      uri = URI.parse(url.to_s)
+    rescue URI::InvalidURIError
+      Rails.logger.warn "URL #{url} invalid!"
+      return false
+    end
+
+    unless uri.is_a?(URI::HTTP) || uri.is_a?(URI::HTTPS)
+      Rails.logger.warn "URL #{url} not http/https!"
+      return false
+    end
+
+    if uri.host.blank?
+      Rails.logger.warn "URL #{url} has no host?!"
+      return false
+    end
+
+    # ensure no username/password is being sent
+    unless (uri.user.nil? && uri.password.nil?)
+      Rails.logger.warn "URL #{url} is sending credentials"
+      return false
+    end
+
+    # check that it's an allowed url
+    ALLOWED_PLATFORMS_HOSTS.keys.include?(platform) or return false
+    allowed_hosts = ALLOWED_PLATFORMS_HOSTS[platform.to_s]
+    host = uri.host.downcase
+    if allowed_hosts.present?
+      unless allowed_hosts.include?(uri.host)
+        Rails.logger.warn "Host #{host} not allowlisted for #{platform}!"
+        return false
+      end
+    else
+      Rails.logger.warn "No hosts allowlisted for #{platform}! (requested host: #{host})"
+      return false
+    end
+
+    # check that it's not doing anything hinky
+    tests = ['loopback', 'private', 'link_local', 'multicast', 'unspecified']
+    Resolv.each_address(uri.host) do |ip_string|
+      ip = IPAddr.new(ip_string)
+      tests.each do |test|
+        test_method = test+'?'
+        if ip.respond_to?(test_method)
+          if ip.send(test_method)
+            Rails.logger.warn "URL #{url} is #{test}!"
+            return false
+          end
+        else
+          Rails.logger.info "Current ruby version doesn't have IPAddr##{test_method}"
+        end
+      end
+    end
+
+    # no flags raised
+    return uri.to_s
+  end
+
+  # verify that a url is both safe and working
+  def http_status_good(url, platform = nil)
     HTTParty.get(url).response.code == '200'
   end
 
-  # useful when a job references a remote image which should be served locally
+  # used when a job references a remote image which should be served locally
   def store_local_copy(url, platform, title)
     Rails.logger.info "Storing locally cached file: #{title} for #{platform} from #{url}..."
 
@@ -59,10 +154,13 @@ class ApplicationJob < ActiveJob::Base
       Dir.mkdir(cache_dir)
     end
 
-    ['psn', 'xbox', 'steam', 'switch', 'hardcover', 'lastfm', 'letterboxd_thumb', 'letterboxd_big'].include?(platform) or return false
+    ALLOWED_PLATFORMS_HOSTS.keys.include?(platform) or return false
 
     safe_filename = safe_cache_filename(title)
     safe_filename or return false
+
+    safe_url = safe_remote_url(url, platform)
+    safe_url or return false
 
     filename = platform+'_'+safe_filename
     file_path = File.join(cache_dir, filename)
@@ -77,12 +175,12 @@ class ApplicationJob < ActiveJob::Base
     File.exist?(file_path) and return web_path
 
     # if we can't actually get the remote copy then don't do anything
-    http_status_good(url) or return false
+    http_status_good(safe_url, platform) or return false
 
     # if we got to this point, download the remote asset and store it
     File.open(file_path, "w") do |file|
       file.binmode
-      HTTParty.get(url, stream_body: true) do |fragment|
+      HTTParty.get(safe_url, stream_body: true) do |fragment|
         file.write(fragment)
       end
     end
@@ -93,6 +191,7 @@ class ApplicationJob < ActiveJob::Base
   # will remove all locally cached remote files for a platform, unless they
   # match any filenams provided in keep_filenames
   def clear_local_copies(platform, keep_filenames = [])
+    ALLOWED_PLATFORMS_HOSTS.keys.include?(platform) or return false
     exclude_files = keep_filenames.collect do |filename|
       platform+'_'+normalize_title(filename)
     end
