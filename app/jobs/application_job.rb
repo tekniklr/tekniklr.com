@@ -35,6 +35,15 @@ class ApplicationJob < ActiveJob::Base
     title.to_s.downcase.gsub(/[^A-Za-z0-9]/, '')
   end
 
+  # builds a strict, filesystem-safe cache filename component from untrusted
+  # input
+  def safe_cache_filename(title)
+    normalized = normalize_title(title)
+    return nil if normalized.blank?
+    return nil unless normalized.match?(/\A[A-Za-z0-9]+\z/)
+    normalized[0, 120]
+  end
+
   def http_status_good(url)
     HTTParty.get(url).response.code == '200'
   end
@@ -51,9 +60,16 @@ class ApplicationJob < ActiveJob::Base
 
     ['psn', 'xbox', 'steam', 'switch', 'hardcover', 'lastfm', 'letterboxd_thumb', 'letterboxd_big'].include?(platform) or return false
 
-    filename = platform+'_'+normalize_title(title)
+    safe_filename = safe_cache_filename(title)
+    safe_filename or return false
+
+    filename = platform+'_'+safe_filename
     file_path = File.join(cache_dir, filename)
     web_path = Rails.application.routes.url_helpers.root_path+cache_path+'/'+filename
+
+    expanded_cache_dir = File.expand_path(cache_dir) + File::SEPARATOR
+    expanded_file_path = File.expand_path(file_path)
+    expanded_file_path.start_with?(expanded_cache_dir) or return false
 
     # if there is already a file with the specified filename then just return
     # that path
