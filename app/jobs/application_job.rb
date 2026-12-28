@@ -49,6 +49,8 @@ class ApplicationJob < ActiveJob::Base
       Dir.mkdir(cache_dir)
     end
 
+    ['psn', 'xbox', 'steam', 'switch', 'hardcover', 'lastfm', 'letterboxd_thumb', 'letterboxd_big'].include?(platform) or return false
+
     filename = platform+'_'+normalize_title(title)
     file_path = File.join(cache_dir, filename)
     web_path = Rails.application.routes.url_helpers.root_path+cache_path+'/'+filename
