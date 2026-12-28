@@ -39,9 +39,10 @@ class ApplicationJob < ActiveJob::Base
   # input
   def safe_cache_filename(title)
     normalized = normalize_title(title)
-    return nil if normalized.blank?
-    return nil unless normalized.match?(/\A[A-Za-z0-9]+\z/)
-    normalized[0, 120]
+    sanitized = ActiveStorage::Filename.new(normalized).sanitized
+    return nil if sanitized.blank?
+    return nil unless sanitized.match?(/\A[A-Za-z0-9]+\z/)
+    sanitized[0, 120]
   end
 
   def http_status_good(url)
